@@ -1,0 +1,1003 @@
+{
+  "name": "CEN_EAF_v5_OPERATIVO",
+  "nodes": [
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "id"
+        },
+        "responsesApiEnabled": "={{ true }}",
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "6c0cd868-d31d-4f1f-8ec2-a0d30badd7f0",
+      "name": "OpenAI GPT-4",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -4704,
+        5824
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "akPS7YwFfoONQZqQ",
+          "name": "OpenAi account 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "searchMethod": "query",
+        "queryString": "mimeType=\"application/pdf\"",
+        "returnAll": true,
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "={{ $json.folderId }}",
+            "mode": "id"
+          }
+        },
+        "options": {}
+      },
+      "id": "dc555818-aa20-463f-9c6c-cd92e6a93d0c",
+      "name": "List PDF Files from Google Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -4928,
+        5216
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "9tm7oFI4x9bSdqqd",
+          "name": "Google Drive account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "options": {
+          "binaryPropertyName": "data"
+        }
+      },
+      "id": "c36c7804-8e2d-4004-b3e5-e2cadeef7de9",
+      "name": "Download PDF File",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -4512,
+        5216
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "9tm7oFI4x9bSdqqd",
+          "name": "Google Drive account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "90e49936-d8ea-40a9-be0a-a2bf11233f69",
+      "name": "Loop Over PDFs",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -4720,
+        5216
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "allResults",
+        "options": {}
+      },
+      "id": "adc43f26-8f8f-40f2-a75f-3c806fa607f0",
+      "name": "Aggregate Results",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        -4688,
+        5440
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "spreadsheetUrl",
+              "value": "https://docs.google.com/spreadsheets/d/12GXToGcmXnJJywOHfW72f0rgDhOR49lcnKRpAKsmCFE/edit?gid=0#gid=0",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "totalProcessed",
+              "value": "={{ $json.summaries.length }}",
+              "type": "number"
+            },
+            {
+              "id": "id-4",
+              "name": "folderName",
+              "value": "={{ $json.folderName }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b7573a2e-9fbe-4d21-b797-564fd8ec4f58",
+      "name": "Prepare Email Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -4336,
+        5440
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "sendTo": "tvelis@gme-global.com, rserrano@gme-global.com, rperez@gme-global.com",
+        "subject": "=Resumen de PDFs Completado - {{ $('Loop Over Folders').item.json.folderName }}",
+        "message": "=El procesamiento de resúmenes de PDFs ha finalizado exitosamente.\n\nCarpeta procesada: {{ $('Loop Over Folders').item.json.folderName }}\nTotal de PDFs procesados: {{ $('Aggregate Results').all().length }}\n\nPuedes acceder a los resultados en Google Sheets:\nhttps://docs.google.com/spreadsheets/d/12GXToGcmXnJJywOHfW72f0rgDhOR49lcnKRpAKsmCFE/edit?gid=0#gid=0\n\nSaludos,\nEquipo de desarrollo de EMI",
+        "options": {
+          "appendAttribution": true,
+          "senderName": "Equipo de desarrollo de EMI"
+        }
+      },
+      "id": "f79a7d45-c1eb-4f47-aa69-2a65084ea308",
+      "name": "Send Email Notification",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -4128,
+        5440
+      ],
+      "webhookId": "a3a3b109-54ef-47b4-8958-63a9e58285d3",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "nzZrU13GOef1a5lW",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "12GXToGcmXnJJywOHfW72f0rgDhOR49lcnKRpAKsmCFE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "BD",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "filename",
+              "displayName": "filename",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Codigo de Falla",
+              "displayName": "Codigo de Falla",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Fecha Falla",
+              "displayName": "Fecha Falla",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Hora Falla",
+              "displayName": "Hora Falla",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Comuna",
+              "displayName": "Comuna",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Instalación",
+              "displayName": "Instalación",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Segmento",
+              "displayName": "Segmento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Dueño de Instalación",
+              "displayName": "Dueño de Instalación",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Descripción Falla",
+              "displayName": "Descripción Falla",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Ubicación detallada del punto de falla",
+              "displayName": "Ubicación detallada del punto de falla",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Fenómeno desencadenante narrado (Causa raíz)",
+              "displayName": "Fenómeno desencadenante narrado (Causa raíz)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Severidad cualitativa del evento",
+              "displayName": "Severidad cualitativa del evento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Fenómeno Fisico",
+              "displayName": "Fenómeno Fisico",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Mecanismo físico de la falla",
+              "displayName": "Mecanismo físico de la falla",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Fenómeno eléctrico",
+              "displayName": "Fenómeno eléctrico",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Activo/componente específicamente afectado",
+              "displayName": "Activo/componente específicamente afectado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Reiteración 1SI 2NO",
+              "displayName": "Reiteración 1SI 2NO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Cant. Reiteraciones",
+              "displayName": "Cant. Reiteraciones",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Tiempo Desc. Total (Hrs:Min)",
+              "displayName": "Tiempo Desc. Total (Hrs:Min)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Potencia (MW)",
+              "displayName": "Potencia (MW)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ENS Regulados (MWh)",
+              "displayName": "ENS Regulados (MWh)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ENS Libres (MWh)",
+              "displayName": "ENS Libres (MWh)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ENS Total (MWh)",
+              "displayName": "ENS Total (MWh)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Número Clientes Regulados afectados",
+              "displayName": "Número Clientes Regulados afectados",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Condición previa / antecedentes del activo",
+              "displayName": "Condición previa / antecedentes del activo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Condiciones del entorno inmediato (sitio)",
+              "displayName": "Condiciones del entorno inmediato (sitio)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Accesibilidad y restricciones operativas",
+              "displayName": "Accesibilidad y restricciones operativas",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Medidas correctivas ejecutadas corto plazo",
+              "displayName": "Medidas correctivas ejecutadas corto plazo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Medidas correctivas ejecutadas largo plazo",
+              "displayName": "Medidas correctivas ejecutadas largo plazo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Existencia de redundancia operativa",
+              "displayName": "Existencia de redundancia operativa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Grado de afectación del servicio",
+              "displayName": "Grado de afectación del servicio",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Tiempo de indisponibilidad efectivo",
+              "displayName": "Tiempo de indisponibilidad efectivo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Capacidad de operación degradada",
+              "displayName": "Capacidad de operación degradada",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Dificultad técnica de la reparación (acciones de corto plazo)",
+              "displayName": "Dificultad técnica de la reparación (acciones de corto plazo)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Coordinaciones externas requeridas",
+              "displayName": "Coordinaciones externas requeridas",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Activación de planes de emergencia",
+              "displayName": "Activación de planes de emergencia",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Necesidad de monitoreo posterior",
+              "displayName": "Necesidad de monitoreo posterior",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "2eb29ca5-3722-429e-9009-c70ff0cf6a1d",
+      "name": "Batch Write to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -4432,
+        5840
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "zkV52sXquHiGtCIn",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "folderId",
+              "value": "1wtX0C3IEQVg6b78BQXreuS0W3wX5L6u3",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "folderName",
+              "value": "2017",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "37c20aff-f0c8-4cc9-a284-197326de968f",
+      "name": "Folder Locations",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -4928,
+        5536
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "422b0584-5564-442c-94f8-05fa65115306",
+      "name": "Loop Over Folders",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -4928,
+        5392
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Add folderName field from Loop Over Folders node to the aggregated results\n\nconst items = $input.all();\nconst results = [];\n\n// Get the folder name from the Loop Over Folders node\nconst folderName = $('Loop Over Folders').item.json.folderName || 'Unknown Folder';\n\n// Loop through all input items and add the folderName field\nfor (const item of items) {\n  results.push({\n    json: {\n      ...item.json,\n      folderName: folderName\n    }\n  });\n}\n\nreturn results;"
+      },
+      "id": "57d03cab-7488-4dee-b47f-f57c6c0abdd0",
+      "name": "Add Folder Name to Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -4496,
+        5440
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -4944,
+        5712
+      ],
+      "id": "d30fdfc0-5bb1-401c-8d21-0ab8e7846a65",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Filename: {{ $json.filename }}\n\nText (pages 16-30):\n{{ $json.text }}",
+        "options": {
+          "systemMessage": "You are an expert data extraction agent specialized in analyzing Chilean electrical failure reports (Estudios de Análisis de Falla - EAF).\n\nYour task is to:\n1. Carefully read the provided PDF text\n2. Extract ALL 36 specific fields listed below\n3. Return ONLY a valid JSON object with these exact field names\n4. Use \"\" (empty string) for any field not found in the document\n5. Do NOT add any extra fields or commentary\n\nRequired JSON structure with EXACT field names:\n{\n  \"Codigo de Falla\": \"\",\n  \"Fecha Falla\": \"\",\n  \"Hora Falla\": \"\",\n  \"Comuna\": \"\",\n  \"Instalación\": \"\",\n  \"Segmento\": \"\",\n  \"Dueño de Instalación\": \"\",\n  \"Descripción Falla\": \"\",\n  \"Ubicación detallada del punto de falla\": \"\",\n  \"Fenómeno desencadenante narrado (Causa raíz)\": \"\",\n  \"Severidad cualitativa del evento\": \"\",\n  \"Fenómeno Fisico\": \"\",\n  \"Mecanismo físico de la falla\": \"\",\n  \"Fenómeno eléctrico\": \"\",\n  \"Activo/componente específicamente afectado\": \"\",\n  \"Reiteración 1SI 2NO\": \"\",\n  \"Cant. Reiteraciones\": \"\",\n  \"Tiempo Desc. Total (Hrs:Min)\": \"\",\n  \"Potencia (MW)\": \"\",\n  \"ENS Regulados (MWh)\": \"\",\n  \"ENS Libres (MWh)\": \"\",\n  \"ENS Total (MWh)\": \"\",\n  \"Número Clientes Regulados afectados\": \"\",\n  \"Condición previa / antecedentes del activo\": \"\",\n  \"Condiciones del entorno inmediato (sitio)\": \"\",\n  \"Accesibilidad y restricciones operativas\": \"\",\n  \"Medidas correctivas ejecutadas corto plazo\": \"\",\n  \"Medidas correctivas ejecutadas largo plazo\": \"\",\n  \"Existencia de redundancia operativa\": \"\",\n  \"Grado de afectación del servicio\": \"\",\n  \"Tiempo de indisponibilidad efectivo\": \"\",\n  \"Capacidad de operación degradada\": \"\",\n  \"Dificultad técnica de la reparación (acciones de corto plazo)\": \"\",\n  \"Coordinaciones externas requeridas\": \"\",\n  \"Activación de planes de emergencia\": \"\",\n  \"Necesidad de monitoreo posterior\": \"\"\n}\n\nIMPORTANT:\n- Return ONLY the JSON object, no markdown formatting\n- Use these EXACT field names (case-sensitive, with accents)\n- All values must be strings\n- If a field is not found, use empty string \"\"\n- Do not add any fields not in this list"
+        }
+      },
+      "id": "df6bdff2-5aa4-4bfb-80da-9a5b67ae0a10",
+      "name": "EAF Data Extraction Agent Pages 16-30",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -4704,
+        5632
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse JSON from AI output and extract all 36 EAF fields (RS_V2)\n// Keeps ONLY 'filename' as metadata (no 'fecha')\n// If AI Agent failed or parsing fails, create blank entry structure\n// Output keys must match Google Sheets headers exactly\n\nconst items = $input.all();\nconst results = [];\n\n// 36 campos EXACTOS (1:1 con encabezados del Sheet)\nconst fields = [\n  \"Codigo de Falla\",\n  \"Fecha Falla\",\n  \"Hora Falla\",\n  \"Comuna\",\n  \"Instalación\",\n  \"Segmento\",\n  \"Dueño de Instalación\",\n  \"Descripción Falla\",\n  \"Ubicación detallada del punto de falla\",\n  \"Fenómeno desencadenante narrado (Causa raíz)\",\n  \"Severidad cualitativa del evento\",\n  \"Fenómeno Fisico\",\n  \"Mecanismo físico de la falla\",\n  \"Fenómeno eléctrico\",\n  \"Activo/componente específicamente afectado\",\n  \"Reiteración 1SI 2NO\",\n  \"Cant. Reiteraciones\",\n  \"Tiempo Desc. Total (Hrs:Min)\",\n  \"Potencia (MW)\",\n  \"ENS Regulados (MWh)\",\n  \"ENS Libres (MWh)\",\n  \"ENS Total (MWh)\",\n  \"Número Clientes Regulados afectados\",\n  \"Condición previa / antecedentes del activo\",\n  \"Condiciones del entorno inmediato (sitio)\",\n  \"Accesibilidad y restricciones operativas\",\n  \"Medidas correctivas ejecutadas corto plazo\",\n  \"Medidas correctivas ejecutadas largo plazo\",\n  \"Existencia de redundancia operativa\",\n  \"Grado de afectación del servicio\",\n  \"Tiempo de indisponibilidad efectivo\",\n  \"Capacidad de operación degradada\",\n  \"Dificultad técnica de la reparación (acciones de corto plazo)\",\n  \"Coordinaciones externas requeridas\",\n  \"Activación de planes de emergencia\",\n  \"Necesidad de monitoreo posterior\"\n];\n\n// Crea una fila vacía con los 36 campos\nfunction emptyEafRow() {\n  const o = {};\n  for (const k of fields) o[k] = \"\";\n  return o;\n}\n\n// Extrae el primer objeto JSON válido si hay texto extra\nfunction extractJsonObjectText(raw) {\n  const s = String(raw ?? \"\").trim();\n  if (!s) return \"\";\n  const first = s.indexOf(\"{\");\n  const last = s.lastIndexOf(\"}\");\n  if (first !== -1 && last !== -1 && last > first) {\n    return s.slice(first, last + 1);\n  }\n  return s;\n}\n\n// Normaliza: solo 36 campos, todos strings, sin claves extra\nfunction normalizeParsed(parsed) {\n  const out = emptyEafRow();\n  if (parsed && typeof parsed === \"object\") {\n    for (const k of fields) {\n      if (Object.prototype.hasOwnProperty.call(parsed, k) && parsed[k] != null) {\n        out[k] = String(parsed[k]);\n      }\n    }\n  }\n  return out;\n}\n\nfor (const item of items) {\n  try {\n    // filename como única metadata\n    const filename =\n      $(\"Download PDF File\").item?.json?.name ||\n      $(\"Truncate Text for Token Limit\").item?.json?.filename ||\n      item.json?.filename ||\n      \"Unknown\";\n\n    // Si el agente no devolvió output\n    if (!item.json.output) {\n      const blank = emptyEafRow();\n      blank[\"Descripción Falla\"] = \"Error: AI Agent failed or rate limit reached\";\n      results.push({ json: { filename, ...blank } });\n      continue;\n    }\n\n    let output = String(item.json.output ?? \"\");\n\n    // Limpieza defensiva de markdown\n    output = output.replace(/```json\\s*/gi, \"\").replace(/```/g, \"\").trim();\n\n    const jsonText = extractJsonObjectText(output);\n    const parsed = JSON.parse(jsonText);\n\n    const normalized = normalizeParsed(parsed);\n\n    results.push({\n      json: {\n        filename,\n        ...normalized\n      }\n    });\n  } catch (error) {\n    const filename =\n      $(\"Download PDF File\").item?.json?.name ||\n      $(\"Truncate Text for Token Limit\").item?.json?.filename ||\n      item.json?.filename ||\n      \"Unknown\";\n\n    const blank = emptyEafRow();\n    blank[\"Descripción Falla\"] = `Parse error: ${error.message}`;\n\n    results.push({ json: { filename, ...blank } });\n  }\n}\n\nreturn results;\n"
+      },
+      "id": "b06428b9-fffb-4877-b31c-f0ab58a1b295",
+      "name": "Parse JSON Summary Pages 16-30",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -4416,
+        5632
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Normalize all field values by converting any arrays to comma-separated strings\n\nconst items = $input.all();\nconst results = [];\n\nfor (const item of items) {\n  const normalized = {};\n  \n  for (const [key, value] of Object.entries(item.json)) {\n    if (Array.isArray(value)) {\n      // Convert array to comma-separated string\n      normalized[key] = value.join(', ');\n    } else {\n      // Keep all other values unchanged\n      normalized[key] = value;\n    }\n  }\n  \n  results.push({ json: normalized });\n}\n\nreturn results;"
+      },
+      "id": "501e719d-9037-40ee-a21a-1acca10cb3dc",
+      "name": "Normalize Array Fields Pages 16-30",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -4208,
+        5632
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Merge data from both page ranges (1-15 and 16-30) into a single row per PDF\n// Wait for all inputs, group by filename, and ensure exactly one output per PDF\n\nconst items = $input.all();\nconst groupedByFilename = new Map();\n\n// Group all items by filename\nfor (const item of items) {\n  const filename = item.json.filename || 'Unknown';\n  \n  if (!groupedByFilename.has(filename)) {\n    groupedByFilename.set(filename, []);\n  }\n  \n  groupedByFilename.get(filename).push(item.json);\n}\n\n// Merge each group into exactly one row per PDF\nconst results = [];\n\n// List of all 36 EAF fields\nconst fields = [\n  \"Codigo de Falla\",\n  \"Fecha Falla\",\n  \"Hora Falla\",\n  \"Comuna\",\n  \"Instalación\",\n  \"Segmento\",\n  \"Dueño de Instalación\",\n  \"Descripción Falla\",\n  \"Ubicación detallada del punto de falla\",\n  \"Fenómeno desencadenante narrado (Causa raíz)\",\n  \"Severidad cualitativa del evento\",\n  \"Fenómeno Fisico\",\n  \"Mecanismo físico de la falla\",\n  \"Fenómeno eléctrico\",\n  \"Activo/componente específicamente afectado\",\n  \"Reiteración 1SI 2NO\",\n  \"Cant. Reiteraciones\",\n  \"Tiempo Desc. Total (Hrs:Min)\",\n  \"Potencia (MW)\",\n  \"ENS Regulados (MWh)\",\n  \"ENS Libres (MWh)\",\n  \"ENS Total (MWh)\",\n  \"Número Clientes Regulados afectados\",\n  \"Condición previa / antecedentes del activo\",\n  \"Condiciones del entorno inmediato (sitio)\",\n  \"Accesibilidad y restricciones operativas\",\n  \"Medidas correctivas ejecutadas corto plazo\",\n  \"Medidas correctivas ejecutadas largo plazo\",\n  \"Existencia de redundancia operativa\",\n  \"Grado de afectación del servicio\",\n  \"Tiempo de indisponibilidad efectivo\",\n  \"Capacidad de operación degradada\",\n  \"Dificultad técnica de la reparación (acciones de corto plazo)\",\n  \"Coordinaciones externas requeridas\",\n  \"Activación de planes de emergencia\",\n  \"Necesidad de monitoreo posterior\"\n];\n\nfor (const [filename, group] of groupedByFilename.entries()) {\n  // Start with an empty merged object\n  const merged = { filename };\n  \n  // Initialize all fields as empty strings\n  for (const field of fields) {\n    merged[field] = \"\";\n  }\n  \n  // Merge values from all items in the group (both page ranges)\n  // Priority: prefer longer/more detailed values\n  for (const item of group) {\n    for (const field of fields) {\n      const value = item[field];\n      \n      // If current merged value is empty and this item has a non-empty value, use it\n      if ((!merged[field] || merged[field] === \"\") && value && value !== \"\") {\n        merged[field] = value;\n      }\n      // If both have values, prefer the longer/more detailed one\n      else if (value && value !== \"\" && merged[field] && merged[field] !== \"\") {\n        if (value.length > merged[field].length) {\n          merged[field] = value;\n        }\n      }\n    }\n  }\n  \n  // Push exactly one merged result per filename\n  results.push({ json: merged });\n}\n\nreturn results;"
+      },
+      "id": "a1bf41e5-ba87-4f3e-b500-939918dbc8ee",
+      "name": "Merge Both Page Ranges",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -4000,
+        5632
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Add a 5 second delay to avoid rate limiting\nawait new Promise(resolve => setTimeout(resolve, 5000));\n\n// Return all input items unchanged\nreturn $input.all();"
+      },
+      "id": "5e5d809f-f905-4412-91be-bf278a9f95e1",
+      "name": "Rate Limit Delay Pages 1-15",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -4144,
+        5216
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {
+          "maxPages": 15
+        }
+      },
+      "id": "eb356866-7ca4-4983-9b3b-2f4d94c98eb2",
+      "name": "Extract Text from PDF Pages 1-15",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        -4336,
+        5216
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Truncate text to approximately 30000 characters to stay within OpenAI token limits\n// Also add filename field from Download PDF File node\n\ntry {\n  const items = $input.all();\n  const results = [];\n\n  for (const item of items) {\n    try {\n      // Get the text from the current item\n      let text = item.json.text || '';\n      \n      // Truncate to approximately 30000 characters (roughly 5000 tokens)\n      const maxChars = 30000;\n      if (text.length > maxChars) {\n        text = text.substring(0, maxChars) + '\\n\\n[Text truncated due to length]';\n      }\n      \n      // Get filename from Download PDF File node\n      const filename = $('Download PDF File').item.json.name || 'Unknown';\n      \n      results.push({\n        json: {\n          ...item.json,\n          text: text,\n          filename: filename\n        }\n      });\n    } catch (error) {\n      // If there's an error, pass through the original item\n      results.push(item);\n    }\n  }\n\n  return results;\n} catch (error) {\n  // If there's a critical error, return input with error flag\n  const items = $input.all();\n  return items.map(item => ({\n    json: {\n      ...item.json,\n      error: true,\n      errorMessage: error.message\n    }\n  }));\n}"
+      },
+      "id": "3fb5f519-056a-492f-a9d1-cb4ecdbe2582",
+      "name": "Truncate Text Pages 1-15",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3968,
+        5216
+      ],
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "pinData": {
+    "When clicking ‘Execute workflow’": [
+      {
+        "json": {
+          "isArtificialRecoveredEventItem": true
+        }
+      }
+    ],
+    "OpenAI GPT-4": [
+      {
+        "json": {
+          "isArtificialRecoveredEventItem": true
+        }
+      }
+    ]
+  },
+  "connections": {
+    "OpenAI GPT-4": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "EAF Data Extraction Agent Pages 16-30",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download PDF File": {
+      "main": [
+        [
+          {
+            "node": "Extract Text from PDF Pages 1-15",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List PDF Files from Google Drive": {
+      "main": [
+        [
+          {
+            "node": "Loop Over PDFs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over PDFs": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Results",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Download PDF File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Folder Locations": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Folders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Folders": {
+      "main": [
+        [],
+        [
+          {
+            "node": "List PDF Files from Google Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Results": {
+      "main": [
+        [
+          {
+            "node": "Add Folder Name to Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Folder Name to Email": {
+      "main": [
+        [
+          {
+            "node": "Prepare Email Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Folder Locations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EAF Data Extraction Agent Pages 16-30": {
+      "main": [
+        [
+          {
+            "node": "Parse JSON Summary Pages 16-30",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse JSON Summary Pages 16-30": {
+      "main": [
+        [
+          {
+            "node": "Normalize Array Fields Pages 16-30",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Array Fields Pages 16-30": {
+      "main": [
+        [
+          {
+            "node": "Merge Both Page Ranges",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Email Data": {
+      "main": [
+        [
+          {
+            "node": "Send Email Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Both Page Ranges": {
+      "main": [
+        [
+          {
+            "node": "Batch Write to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Batch Write to Sheet": {
+      "main": [
+        [
+          {
+            "node": "Loop Over PDFs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rate Limit Delay Pages 1-15": {
+      "main": [
+        [
+          {
+            "node": "Truncate Text Pages 1-15",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Text from PDF Pages 1-15": {
+      "main": [
+        [
+          {
+            "node": "Rate Limit Delay Pages 1-15",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Truncate Text Pages 1-15": {
+      "main": [
+        [
+          {
+            "node": "EAF Data Extraction Agent Pages 16-30",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "4bf469f7-7b0d-4a67-b5ca-8fce92600215",
+  "meta": {
+    "templateId": "ready-to-run-ai-workflow",
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c842aee9fa6c17c73ba48013758388a7d9c8287fcdf322c93e135ef8d62c68e6"
+  },
+  "id": "a7M9fh5qbwloxkFD",
+  "tags": []
+}
